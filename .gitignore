@@ -1,0 +1,9 @@
+vendor/
+node_modules/
+__pycache__/
+.venv/
+.env
+.phpunit.result.cache
+.phpunit.cache/
+composer.lock
+package-lock.json

@@ -1,24 +1,30 @@
 # rus/sso-laravel
 
-เชื่อม Laravel 10–12 เข้ากับ RUS SSO ตาม [Integration Spec v1.0](../../docs/INTEGRATION-SPEC.md)
+เชื่อม Laravel 10–12 เข้ากับ RUS SSO ตาม [Integration Spec v1.0](https://github.com/arit-rus/rus-sso/blob/main/docs/INTEGRATION-SPEC.md)
 ครอบคลุม Authorization Code + PKCE, การตรวจ ID Token ด้วย JWKS (รองรับการหมุนกุญแจ), การผูกผู้ใช้ด้วย `sub`,
 role middleware และ **Back-channel Logout**
 
 ## ติดตั้ง (ประมาณ 15 นาที)
 
-**1. เพิ่ม package** (ระหว่างที่ยังไม่มี private Composer registry ให้ใช้ git repository ภายใน)
+**1. เพิ่ม package** จาก repo private ของ org `arit-rus`
 
-```json
-"repositories": [
-    { "type": "vcs", "url": "https://git.rmutsb.ac.th/sso/sso-laravel.git" }
-]
-```
+ครั้งแรกบนเครื่อง / server ที่จะติดตั้ง ให้ตั้ง token GitHub ที่อ่าน repo ของ `arit-rus` ได้
+(fine-grained token สิทธิ์ Contents: Read-only เฉพาะ `arit-rus/rus-sso-laravel`)
 
 ```bash
-composer require rus/sso-laravel
+composer config --global github-oauth.github.com <token>
 ```
 
-**2. ตั้งค่า `.env`** (ขอ client จากทีม SSO ตาม [ONBOARDING.md](../../docs/ONBOARDING.md))
+แล้วเพิ่ม repository และติดตั้ง
+
+```bash
+composer config repositories.rus-sso-laravel vcs https://github.com/arit-rus/rus-sso-laravel.git
+composer require rus/sso-laravel:^0.1
+```
+
+> ใน CI / Docker build ให้ส่ง token ผ่าน env `COMPOSER_AUTH='{"github-oauth":{"github.com":"<token>"}}'` แทนการเขียนลงไฟล์
+
+**2. ตั้งค่า `.env`** (ขอ client จากทีม SSO ตาม [ONBOARDING.md](https://github.com/arit-rus/rus-sso/blob/main/docs/ONBOARDING.md))
 
 ```dotenv
 SSO_ISSUER=https://sso.rmutsb.ac.th/realms/university
@@ -120,6 +126,10 @@ class LegacyUserResolver implements UserResolver
 2. ถ้าตาราง users เดิมไม่มี `sso_sub` ให้เขียน resolver ผูกด้วย `person_id` / username (ตัวอย่างด้านบน)
 3. เปลี่ยน middleware `auth` → `sso.auth` และ route `login` เดิมให้ redirect ไป `sso.login`
 4. ลบหน้า login / ลืมรหัสผ่านเดิมออก (Integration Spec หัวข้อ 3 ห้ามระบบรับรหัสผ่านเอง)
+
+## ออกเวอร์ชันใหม่
+
+ใช้ semantic versioning ผ่าน git tag (`v0.1.0`, `v0.2.0`, …) ระบบที่ติดตั้งด้วย `^0.1` จะได้ patch / minor ใหม่เมื่อรัน `composer update rus/sso-laravel`
 
 ## ทดสอบ
 
