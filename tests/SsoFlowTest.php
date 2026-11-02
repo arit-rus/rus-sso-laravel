@@ -238,4 +238,43 @@ class SsoFlowTest extends TestCase
         $claims = app(OidcClient::class)->decode($this->idp->logoutToken());
         $this->assertSame('sid-1', $claims['sid']);
     }
+
+    public function test_guest_is_rejected_by_default(): void
+    {
+        $this->get('/sso/login');
+        $flow = session('sso.flow');
+        $this->idp->nextIdToken = $this->idp->idToken($flow['nonce'], ['user_type' => 'guest', 'roles' => ['guest'], 'email' => null]);
+
+        $this->get('/sso/callback?code=abc&state='.$flow['state'])->assertForbidden();
+        $this->assertSame(0, User::count());
+    }
+
+    public function test_guest_allowed_when_enabled(): void
+    {
+        config(['sso.allow_guests' => true]);
+        $this->loginViaSso(['user_type' => 'guest', 'roles' => ['guest'], 'login_method' => 'thaid', 'email' => 'guest@example.com']);
+
+        $this->assertTrue(Sso::user()->isGuest());
+        $this->assertSame('thaid', Sso::user()->loginMethod);
+    }
+
+    public function test_login_method_defaults_to_password(): void
+    {
+        $this->loginViaSso();
+        $this->assertSame('password', Sso::user()->loginMethod);
+        $this->assertFalse(Sso::user()->isGuest());
+    }
+
+    public function test_allowed_login_methods_rejects_other_methods(): void
+    {
+        config(['sso.allowed_login_methods' => ['password', 'thaid']]);
+
+        $this->get('/sso/login');
+        $flow = session('sso.flow');
+        $this->idp->nextIdToken = $this->idp->idToken($flow['nonce'], ['login_method' => 'line']);
+        $this->get('/sso/callback?code=abc&state='.$flow['state'])->assertForbidden();
+
+        $this->loginViaSso(['login_method' => 'thaid']);
+        $this->assertTrue(Auth::check());
+    }
 }

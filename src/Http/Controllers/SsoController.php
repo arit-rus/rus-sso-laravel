@@ -70,6 +70,17 @@ class SsoController extends Controller
 
         $ssoUser = SsoUser::fromClaims($claims);
 
+        if ($ssoUser->isGuest() && ! config('sso.allow_guests')) {
+            abort(403, 'ระบบนี้สำหรับนักศึกษาและบุคลากรเท่านั้น');
+        }
+
+        $methods = config('sso.allowed_login_methods');
+        if (is_array($methods) && ! in_array($ssoUser->loginMethod, $methods, true)) {
+            // ขอให้เข้าสู่ระบบใหม่ด้วยวิธีที่ระบบนี้ยอมรับ (prompt=login บังคับแสดงหน้า login)
+            abort(403, 'ระบบนี้ไม่รองรับการเข้าสู่ระบบด้วย '.$ssoUser->loginMethod
+                .' กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่ด้วย '.implode(' หรือ ', $methods));
+        }
+
         $allowed = config('sso.allowed_roles', []);
         if ($allowed && ! $ssoUser->hasRole(...$allowed)) {
             abort(403, 'คุณไม่มีสิทธิ์ใช้งานระบบนี้ กรุณาติดต่อผู้ดูแลระบบ');

@@ -41,6 +41,18 @@ return [
     // ผู้ใช้ไม่ได้มี role ใดเลยในรายการนี้ = ปฏิเสธการเข้าใช้ (ว่าง = ทุกคนเข้าได้)
     'allowed_roles' => [],
 
+    /*
+    | บุคคลภายนอก (user_type = guest) ที่ login ด้วย ThaiD / LINE โดยไม่มีบัญชีมหาวิทยาลัย
+    | ปิดไว้เป็นค่าเริ่มต้น — เปิดเฉพาะระบบที่ให้บริการคนนอก เช่น ระบบรับสมัคร
+    */
+    'allow_guests' => (bool) env('SSO_ALLOW_GUESTS', false),
+
+    /*
+    | วิธีเข้าสู่ระบบที่ยอมรับ: password, thaid, google, line (null = ทุกวิธี)
+    | เช่น ระบบการเงิน: ['password', 'thaid'] — ผู้ที่ login ด้วย LINE จะถูกขอให้เข้าสู่ระบบใหม่
+    */
+    'allowed_login_methods' => null,
+
     // อายุ cache ของ discovery / JWKS (วินาที)
     'cache_ttl' => 3600,
 

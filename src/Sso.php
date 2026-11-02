@@ -23,6 +23,7 @@ class Sso
             'org_unit' => $data['org_unit'] ?? null,
             'org_code' => $data['org_code'] ?? null,
             'roles' => $data['roles'] ?? [],
+            'login_method' => $data['login_method'] ?? 'password',
         ]);
     }
 }

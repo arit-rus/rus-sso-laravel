@@ -19,7 +19,7 @@ composer config --global github-oauth.github.com <token>
 
 ```bash
 composer config repositories.rus-sso-laravel vcs https://github.com/arit-rus/rus-sso-laravel.git
-composer require rus/sso-laravel:^0.1
+composer require rus/sso-laravel:^0.2
 ```
 
 > ใน CI / Docker build ให้ส่ง token ผ่าน env `COMPOSER_AUTH='{"github-oauth":{"github.com":"<token>"}}'` แทนการเขียนลงไฟล์
@@ -87,7 +87,19 @@ Sso::user()->userType;   // student | staff | faculty | guest
 Sso::user()->orgCode;    // รหัสหน่วยงาน
 Sso::user()->roles;      // ['staff', 'hr-admin']
 Sso::user()->hasRole('hr-admin', 'hr-viewer');
+Sso::user()->loginMethod;    // password | thaid | google | line
+Sso::user()->isGuest();      // บุคคลภายนอก (login ด้วย ThaiD / LINE โดยไม่มีบัญชีมหาวิทยาลัย)
 ```
+
+## บุคคลภายนอกและวิธีเข้าสู่ระบบ
+
+ผู้ใช้เข้าสู่ระบบ SSO ได้ด้วยรหัสผ่าน, ThaiD, Google (อีเมลมหาวิทยาลัย) หรือ LINE
+**สิทธิ์ (`roles`, `user_type`) มาจากบัญชีมหาวิทยาลัยเสมอ** ไม่ว่าจะเข้าสู่ระบบด้วยวิธีใด
+
+| ตั้งค่า | ค่าเริ่มต้น | ความหมาย |
+|---|---|---|
+| `SSO_ALLOW_GUESTS` | `false` | บุคคลภายนอกได้ 403 — เปิดเฉพาะระบบที่ให้บริการคนนอก (ตาราง `users.email` ต้อง nullable เพราะ guest อาจไม่มีอีเมล) |
+| `allowed_login_methods` | `null` (ทุกวิธี) | เช่น `['password', 'thaid']` สำหรับระบบที่ข้อมูลอ่อนไหว |
 
 ## ปรับแต่ง
 
@@ -130,6 +142,14 @@ class LegacyUserResolver implements UserResolver
 ## ออกเวอร์ชันใหม่
 
 ใช้ semantic versioning ผ่าน git tag (`v0.1.0`, `v0.2.0`, …) ระบบที่ติดตั้งด้วย `^0.1` จะได้ patch / minor ใหม่เมื่อรัน `composer update rus/sso-laravel`
+
+## เปลี่ยนจาก v0.1
+
+v0.2 ปฏิเสธบุคคลภายนอกเป็นค่าเริ่มต้น ถ้าระบบของคุณให้คนนอกใช้ ให้ตั้ง `SSO_ALLOW_GUESTS=true`
+
+```bash
+composer require rus/sso-laravel:^0.2
+```
 
 ## ทดสอบ
 

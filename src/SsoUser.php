@@ -17,6 +17,8 @@ final class SsoUser
         /** @var string[] */
         public readonly array $roles,
         public readonly array $claims,
+        /** วิธีเข้าสู่ระบบครั้งนี้: password | thaid | google | line */
+        public readonly string $loginMethod = 'password',
     ) {}
 
     public static function fromClaims(array $claims): self
@@ -32,12 +34,19 @@ final class SsoUser
             orgCode: $claims['org_code'] ?? null,
             roles: array_values(array_unique(array_map('strval', (array) ($claims['roles'] ?? [])))),
             claims: $claims,
+            loginMethod: (string) ($claims['login_method'] ?? 'password'),
         );
     }
 
     public function hasRole(string ...$roles): bool
     {
         return array_intersect($roles, $this->roles) !== [];
+    }
+
+    /** บุคคลภายนอก (login ด้วย ThaiD / LINE โดยไม่มีบัญชีมหาวิทยาลัย) */
+    public function isGuest(): bool
+    {
+        return $this->userType === 'guest' || in_array('guest', $this->roles, true);
     }
 
     public function claim(string $key, mixed $default = null): mixed
@@ -57,6 +66,7 @@ final class SsoUser
             'org_unit' => $this->orgUnit,
             'org_code' => $this->orgCode,
             'roles' => $this->roles,
+            'login_method' => $this->loginMethod,
         ];
     }
 }
