@@ -33,16 +33,11 @@ class SsoFlowTest extends TestCase
         $this->assertSame(OidcClient::codeChallenge($flow['verifier']), $q['code_challenge']);
     }
 
-    public function test_app_without_login_route_gets_one_that_goes_to_sso(): void
+    public function test_app_without_login_route_goes_to_sso(): void
     {
         Route::middleware(['web', 'auth'])->get('/plain', fn () => 'plain page');
 
-        $this->get('/plain')->assertRedirect(url('/login'));
-        // ถาม SSO แบบเงียบก่อน — ยังไม่ได้ login SSO ก็ไปหน้า login ของ SSO
-        $this->get('/login')->assertRedirect(route('sso.login', ['silent' => 1]));
-        $this->get('/sso/login?silent=1');
-        $this->get('/sso/callback?error=login_required&state='.session('sso.flow.state'))->assertRedirect(route('login'));
-        $this->get('/login')->assertRedirect(route('sso.login'));
+        $this->get('/plain')->assertRedirect(route('sso.login'));
     }
 
     public function test_protected_route_redirects_guest_to_sso(): void

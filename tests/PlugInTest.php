@@ -47,6 +47,11 @@ class PlugInTest extends TestCase
         Route::getRoutes()->refreshNameLookups();
     }
 
+    public function test_app_login_route_is_kept(): void
+    {
+        $this->get('/home')->assertRedirect('/login');   // หน้า login ของระบบ ไม่ถูกแทนที่
+    }
+
     /** เปิดหน้าที่ต้อง login → หน้า login ของระบบ → SSO แบบเงียบ */
     private function startSilent(): array
     {

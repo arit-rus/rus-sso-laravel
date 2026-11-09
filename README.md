@@ -61,7 +61,7 @@ php artisan migrate
 | ระบบมี | สิ่งที่ package ทำ |
 |---|---|
 | route ชื่อ `login` (หน้า login ของตัวเอง) | เปิดแล้วถาม SSO แบบเงียบก่อน · ไม่ได้ login SSO = แสดงหน้า login เดิม (ถามซ้ำเมื่อพ้น 30 วินาที) |
-| ไม่มี route `login` | สร้างให้ — ไปหน้า login ของ SSO |
+| ไม่มี route `login` | middleware `auth` ส่งไปหน้า login ของ SSO |
 | route ชื่อ `logout` (POST) | หลังระบบ logout ตามปกติ ส่งต่อไปออกจาก SSO และกลับมาปลายทางเดิม |
 | middleware `auth` | ใช้ได้เหมือนเดิม (ไม่ต้องเปลี่ยนเป็น `sso.auth`) |
 

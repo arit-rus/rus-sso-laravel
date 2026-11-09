@@ -37,12 +37,14 @@ class SsoServiceProvider extends ServiceProvider
             $kernel->appendMiddlewareToGroup('web', Takeover::class);
         }
 
-        // ระบบที่ไม่มี route ชื่อ login: middleware auth ของ Laravel redirect มาที่นี่ แล้วไป SSO
-        $this->app->booted(function () use ($router) {
-            if (config('sso.takeover') && config('sso.issuer') && ! $router->has('login') && ! $this->app->routesAreCached()) {
-                $router->middleware('web')->get('login', fn () => redirect()->route('sso.login'))->name('login');
-                $router->getRoutes()->refreshNameLookups();
+        // middleware auth ของ Laravel: ระบบที่ไม่มี route ชื่อ login ให้ไปหน้า SSO
+        // (ตัดสินตอนรับ request — route ของระบบอาจโหลดหลัง package)
+        \Illuminate\Auth\Middleware\Authenticate::redirectUsing(function () use ($router) {
+            if ($router->has('login')) {
+                return route('login');
             }
+
+            return config('sso.issuer') ? route('sso.login') : null;
         });
 
         if ($this->app->runningInConsole()) {
