@@ -124,6 +124,14 @@ class PlugInTest extends TestCase
         $this->assertSame(0, DB::table('sso_sessions')->count());
     }
 
+    public function test_app_works_unchanged_before_sso_is_configured(): void
+    {
+        config(['sso.issuer' => '', 'sso.client_id' => null]);
+
+        $this->get('/login')->assertOk()->assertSee('app login form');
+        $this->actingAs(User::first())->post('/logout')->assertRedirect('/');
+    }
+
     public function test_password_login_logout_is_untouched(): void
     {
         $this->actingAs(User::first())->post('/logout')->assertRedirect('/');

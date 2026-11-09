@@ -19,11 +19,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class Takeover
 {
-    public function __construct(protected OidcClient $oidc) {}
-
     public function handle(Request $request, Closure $next): Response
     {
-        if (! config('sso.takeover') || ! $request->hasSession()) {
+        // ยังไม่ได้ตั้งค่า SSO (เช่น ติดตั้งแล้วแต่ยังไม่ใส่ .env, ชุดทดสอบของระบบ) — ทำงานเหมือนไม่มี package
+        if (! config('sso.takeover') || empty(config('sso.issuer')) || empty(config('sso.client_id')) || ! $request->hasSession()) {
             return $next($request);
         }
 
@@ -75,7 +74,7 @@ class Takeover
         }
 
         try {
-            $endSession = $this->oidc->endSessionUrl($idToken, $target);
+            $endSession = app(OidcClient::class)->endSessionUrl($idToken, $target);
         } catch (\Throwable) {
             $endSession = null;
         }

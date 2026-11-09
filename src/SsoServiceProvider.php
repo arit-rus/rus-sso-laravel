@@ -39,7 +39,7 @@ class SsoServiceProvider extends ServiceProvider
 
         // ระบบที่ไม่มี route ชื่อ login: middleware auth ของ Laravel redirect มาที่นี่ แล้วไป SSO
         $this->app->booted(function () use ($router) {
-            if (config('sso.takeover') && ! $router->has('login') && ! $this->app->routesAreCached()) {
+            if (config('sso.takeover') && config('sso.issuer') && ! $router->has('login') && ! $this->app->routesAreCached()) {
                 $router->middleware('web')->get('login', fn () => redirect()->route('sso.login'))->name('login');
                 $router->getRoutes()->refreshNameLookups();
             }
