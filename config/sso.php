@@ -30,7 +30,19 @@ return [
     'user_resolver' => Rus\Sso\Resolvers\EloquentUserResolver::class,
     'user_model' => env('SSO_USER_MODEL', 'App\\Models\\User'),
     'users_table' => 'users',
-    'identifier_column' => 'sso_sub',
+
+    /*
+    | จับคู่ผู้ใช้ SSO กับตาราง users
+    | ค่าเริ่มต้น: คอลัมน์ sso_sub (migration เพิ่มให้) เทียบกับ claim sub
+    | ระบบที่มีผู้ใช้อยู่แล้ว: SSO_MATCH_COLUMN=username (คอลัมน์เดิมของระบบ) — เทียบกับ username ของ AD
+    |   ไม่แก้ตาราง users เลย
+    */
+    'identifier_column' => env('SSO_MATCH_COLUMN', 'sso_sub'),
+    // claim ที่ใช้เทียบ (null = sub ถ้าใช้ sso_sub, ไม่อย่างนั้น preferred_username)
+    'identifier_claim' => env('SSO_MATCH_CLAIM'),
+
+    // false = เข้าได้เฉพาะผู้ที่มีอยู่ในตาราง users แล้ว (ไม่สร้างใหม่)
+    'create_users' => (bool) env('SSO_CREATE_USERS', true),
 
     // คอลัมน์ในตาราง users => claim ใน token (อัปเดตทุกครั้งที่ login)
     'attribute_map' => [
@@ -52,6 +64,16 @@ return [
     | เช่น ระบบการเงิน: ['password', 'thaid'] — ผู้ที่ login ด้วย LINE จะถูกขอให้เข้าสู่ระบบใหม่
     */
     'allowed_login_methods' => null,
+
+    /*
+    | ระบบที่มีหน้า login / logout ของตัวเอง (route ชื่อ login / logout) — ใช้ SSO ได้โดยไม่ต้องแก้โค้ด
+    | - เปิดหน้า login: ถาม SSO แบบเงียบก่อน — login SSO อยู่แล้วเข้าได้ทันที ไม่อย่างนั้นแสดงหน้า login เดิม
+    | - กด logout: ออกจาก SSO ด้วย
+    | - ระบบที่ไม่มี route login: package สร้างให้ (ไปหน้า SSO) ทำให้ middleware auth เดิมใช้ได้ทันที
+    */
+    'takeover' => (bool) env('SSO_TAKEOVER', true),
+    // ถาม SSO แบบเงียบซ้ำได้เมื่อพ้นกี่วินาที (กันวนเมื่อยังไม่ได้ login SSO)
+    'silent_retry' => 30,
 
     // อายุ cache ของ discovery / JWKS (วินาที)
     'cache_ttl' => 3600,

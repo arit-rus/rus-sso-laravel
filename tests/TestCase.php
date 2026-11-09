@@ -45,6 +45,7 @@ abstract class TestCase extends Orchestra
             $table->string('password');
             $table->rememberToken();
             $table->timestamps();
+            $this->usersTableColumns($table);
         });
         $this->artisan('migrate')->run();
 
@@ -54,6 +55,9 @@ abstract class TestCase extends Orchestra
         $this->idp = new FakeIdp;
         $this->idp->fake();
     }
+
+    /** คอลัมน์เพิ่มของตาราง users ในแต่ละชุดทดสอบ */
+    protected function usersTableColumns($table): void {}
 
     /** ทำ flow login ครบจนได้ session ของผู้ใช้ */
     protected function loginViaSso(array $claimOverrides = []): void

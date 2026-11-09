@@ -19,10 +19,19 @@ class EloquentUserResolver implements UserResolver
         /** @var class-string<\Illuminate\Database\Eloquent\Model> $model */
         $model = config('sso.user_model');
         $column = config('sso.identifier_column');
+        $claim = config('sso.identifier_claim') ?: ($column === 'sso_sub' ? 'sub' : 'preferred_username');
+        $value = $ssoUser->claim($claim);
+        if ($value === null || $value === '') {
+            return null;
+        }
 
         // ไม่ใช้ firstOrNew(): ค่าจะถูกทิ้งถ้า model จำกัด $fillable (เช่น User ของ Laravel)
-        $user = $model::query()->where($column, $ssoUser->sub)->first() ?? new $model;
-        $user->forceFill([$column => $ssoUser->sub]);
+        $user = $model::query()->where($column, $value)->first();
+        if (! $user && ! config('sso.create_users', true)) {
+            return null;
+        }
+        $user ??= new $model;
+        $user->forceFill([$column => $value]);
 
         foreach (config('sso.attribute_map') as $attribute => $claim) {
             $value = $ssoUser->claim($claim);

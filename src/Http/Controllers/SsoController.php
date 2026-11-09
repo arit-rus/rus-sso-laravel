@@ -23,16 +23,25 @@ class SsoController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
+        // silent: มาจากหน้า login ของระบบ (Takeover) — ถาม SSO โดยไม่แสดงหน้า login
+        $silent = $request->boolean('silent');
+        // fresh: มาจาก "เปลี่ยนบัญชี" — บังคับกรอกรหัสผ่านใหม่
+        $fresh = $request->boolean('fresh') || $request->query('prompt') === 'login';
+
         $flow = [
             'state' => Str::random(40),
             'nonce' => Str::random(40),
             'verifier' => Str::random(96),
+            'silent' => $silent,
         ];
 
         $request->session()->put('sso.flow', $flow);
+        if ($silent) {
+            $request->session()->put('sso.silent_tried', now()->getTimestamp());
+        }
 
         $extra = array_filter([
-            'prompt' => $request->query('prompt') === 'login' ? 'login' : null,
+            'prompt' => $silent ? 'none' : ($fresh ? 'login' : null),
             'ui_locales' => 'th en',
         ]);
 
@@ -44,6 +53,11 @@ class SsoController extends Controller
     public function callback(Request $request, UserResolver $resolver): RedirectResponse
     {
         $flow = $request->session()->pull('sso.flow');
+
+        // login เงียบแล้วยังไม่ได้ login SSO — กลับไปหน้า login เดิมของระบบ
+        if (($flow['silent'] ?? false) && $request->query('error')) {
+            return redirect()->route('login');
+        }
 
         // Integration Spec หัวข้อ 11
         if ($error = $request->query('error')) {
@@ -99,6 +113,10 @@ class SsoController extends Controller
         $request->session()->put('sso.user', $ssoUser->toArray());
         $request->session()->put('sso.id_token', $tokens['id_token']);
         $request->session()->put('sso.sid', $claims['sid'] ?? null);
+        if ($flow['silent'] ?? false) {
+            // แสดงครั้งเดียว: @include('rus-sso::banner')
+            $request->session()->put('sso.banner', ['name' => $ssoUser->name, 'username' => $ssoUser->username]);
+        }
 
         DB::table('sso_sessions')->insert([
             'sid' => $claims['sid'] ?? null,
@@ -141,6 +159,25 @@ class SsoController extends Controller
         }
 
         return redirect()->away($endSession ?? $home);
+    }
+
+    /** "ไม่ใช่คุณ? เปลี่ยนบัญชี" — ออกจาก SSO แล้วไปหน้า login ของ SSO ให้กรอกบัญชีใหม่ */
+    public function switchAccount(Request $request): RedirectResponse
+    {
+        $idToken = $request->session()->get('sso.id_token');
+        DB::table('sso_sessions')->where('session_id', $request->session()->getId())->delete();
+
+        Auth::guard(config('sso.guard'))->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        try {
+            $endSession = $this->oidc->endSessionUrl($idToken, route('sso.login', ['fresh' => 1]));
+        } catch (SsoException) {
+            $endSession = null;
+        }
+
+        return redirect()->away($endSession ?? route('sso.login', ['fresh' => 1]));
     }
 
     /** OpenID Connect Back-Channel Logout 1.0 (Integration Spec หัวข้อ 6.2 ข.) */

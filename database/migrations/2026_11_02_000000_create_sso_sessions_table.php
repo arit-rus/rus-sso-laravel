@@ -23,7 +23,8 @@ return new class extends Migration
         $users = config('sso.users_table', 'users');
         $column = config('sso.identifier_column', 'sso_sub');
 
-        if (Schema::hasTable($users) && ! Schema::hasColumn($users, $column)) {
+        // ใช้คอลัมน์เดิมของระบบ (SSO_MATCH_COLUMN) = ไม่แตะตาราง users
+        if ($column === 'sso_sub' && Schema::hasTable($users) && ! Schema::hasColumn($users, $column)) {
             Schema::table($users, function (Blueprint $table) use ($column) {
                 $table->string($column)->nullable()->unique();
             });
@@ -37,7 +38,7 @@ return new class extends Migration
         $users = config('sso.users_table', 'users');
         $column = config('sso.identifier_column', 'sso_sub');
 
-        if (Schema::hasTable($users) && Schema::hasColumn($users, $column)) {
+        if ($column === 'sso_sub' && Schema::hasTable($users) && Schema::hasColumn($users, $column)) {
             Schema::table($users, function (Blueprint $table) use ($column) {
                 $table->dropUnique([$column]);
                 $table->dropColumn($column);
