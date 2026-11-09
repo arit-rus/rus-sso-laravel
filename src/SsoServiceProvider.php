@@ -44,7 +44,8 @@ class SsoServiceProvider extends ServiceProvider
                 return route('login');
             }
 
-            return config('sso.issuer') ? route('sso.login') : null;
+            // ถามแบบเงียบก่อน — ไม่ได้ login SSO ค่อยแสดงหน้า login ของ SSO
+            return config('sso.issuer') ? route('sso.login', ['silent' => 1]) : null;
         });
 
         if ($this->app->runningInConsole()) {

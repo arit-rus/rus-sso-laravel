@@ -37,7 +37,10 @@ class SsoFlowTest extends TestCase
     {
         Route::middleware(['web', 'auth'])->get('/plain', fn () => 'plain page');
 
-        $this->get('/plain')->assertRedirect(route('sso.login'));
+        $this->get('/plain')->assertRedirect(route('sso.login', ['silent' => 1]));
+        $this->get('/sso/login?silent=1');
+        // ยังไม่ได้ login SSO → หน้า login ของ SSO (ไม่วน)
+        $this->get('/sso/callback?error=login_required&state='.session('sso.flow.state'))->assertRedirect(route('sso.login'));
     }
 
     public function test_protected_route_redirects_guest_to_sso(): void

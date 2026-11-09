@@ -56,7 +56,7 @@ class SsoController extends Controller
 
         // login เงียบแล้วยังไม่ได้ login SSO — กลับไปหน้า login เดิมของระบบ
         if (($flow['silent'] ?? false) && $request->query('error')) {
-            return redirect()->route('login');
+            return app('router')->has('login') ? redirect()->route('login') : redirect()->route('sso.login');
         }
 
         // Integration Spec หัวข้อ 11
